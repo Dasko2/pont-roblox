@@ -40,7 +40,7 @@ function callStudio(action, args) {
 }
 
 function buildMcp() {
-  const mcp = new McpServer({ name: "roblox-studio", version: "1.0.0" });
+  const mcp = new McpServer({ name: "roblox-studio", version: "1.1.0" });
   const path = z.string().describe("Chemin depuis la racine, ex : Workspace.Dossier.Part");
   const add = (name, description, shape) =>
     mcp.tool(name, description, shape, async (args) => {
@@ -85,6 +85,10 @@ function buildMcp() {
   });
   add("insert_model", "Insère un modèle du Creator Store dans le jeu et supprime tous ses scripts", {
     asset_id: z.number().int().positive(), parent: path, name: z.string(),
+  });
+  add("run_code", "Exécute du code Luau dans Studio (mode édition). Utiliser print ou return pour obtenir un résultat", { code: z.string() });
+  add("edit_script", "Remplace un passage unique d'un script sans réécrire tout le fichier", {
+    path, old_text: z.string().min(1), new_text: z.string(),
   });
   return mcp;
 }
