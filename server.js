@@ -60,6 +60,32 @@ function buildMcp() {
     size: z.array(z.number().positive()).length(3),
     color: z.array(z.number().min(0).max(255)).length(3).optional(),
   });
+  mcp.tool("search_models", "Cherche des modèles dans le Creator Store (Workshop) de Roblox", { query: z.string() }, async ({ query }) => {
+    try {
+      const res = await fetch("https://apis.roblox.com/toolbox-service/v2/assets:search", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ searchCategoryType: "Model", query, maxPageSize: 10 }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const body = await res.text();
+      if (!res.ok) return { content: [{ type: "text", text: `Erreur ${res.status} : ${body.slice(0, 500)}` }], isError: true };
+      let text = body;
+      try {
+        const list = JSON.parse(body).creatorStoreAssets;
+        if (list) text = JSON.stringify(list.map((a) => ({
+          id: a.asset?.id, nom: a.asset?.name, scripts: a.asset?.hasScripts,
+          createur: a.creator?.name, verifie: a.creator?.verified, votes: a.voting,
+        })));
+      } catch {}
+      return { content: [{ type: "text", text: text.slice(0, 8000) }] };
+    } catch (e) {
+      return { content: [{ type: "text", text: "Recherche impossible : " + e.message }], isError: true };
+    }
+  });
+  add("insert_model", "Insère un modèle du Creator Store dans le jeu et supprime tous ses scripts", {
+    asset_id: z.number().int().positive(), parent: path, name: z.string(),
+  });
   return mcp;
 }
 
